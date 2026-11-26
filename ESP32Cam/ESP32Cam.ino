@@ -485,6 +485,15 @@ void setup() {
   esp_now_register_recv_cb(onReceive);
 
   server.on("/", handleRoot);
+  server.on("/templog.csv", HTTP_GET, []() {
+    File f = LittleFS.open(TEMP_LOG_FILE, FILE_READ);
+    if (!f) {
+      server.send(404, "text/plain", "No log file found");
+      return;
+    }
+    server.streamFile(f, "text/csv");
+    f.close();
+  });
   server.begin();
   Serial.println("Web server started");
   Serial.print("Visit: http://");
