@@ -287,17 +287,15 @@ void sendDailyEmail() {
   SMTP_Message message;
   message.sender.name = "ESP32-CAM";
   message.sender.email = smtp_email;
-  message.subject = "Daily Apt. Report";
+  message.subject = "Daily Room Report";
   message.addRecipient("Kyle", recip_email);
 
   uint32_t cutoff = lastPacket.unixTime - 86400;
-  String svgChart = buildTempSVG(cutoff);
 
   String emailBody = "<h2>Daily Room Report</h2>";
   emailBody += "<p><b>Temperature at send time:</b> " + String(lastPacket.temperature, 1) + " &deg;C</p>";
   emailBody += "<p><b>Humidity:</b> " + String(lastPacket.humidity, 1) + " %</p>";
-  emailBody += "<h3>Temperature - Last 24hrs</h3>";
-  emailBody += svgChart;
+  emailBody += "<p><b>Live chart:</b> <a href='http://http://192.168.1.68/'>View Temperature Chart</a></p>";
 
   message.html.content = emailBody.c_str();
   message.html.charSet = "utf-8";
@@ -338,6 +336,25 @@ void sendDailyEmail() {
     } else {
       Serial.print("Photo not found on SD: ");
       Serial.println(filename);
+    }
+  }
+
+  if (LittleFS.exists(TEMP_LOG_FILE)) {
+    File csvFile = LittleFS.open(TEMP_LOG_FILE, FILE_READ);
+    if (csvFile) {
+      size_t csvSize = csvFile.size();
+      uint8_t* csvBuf = (uint8_t*)malloc(csvSize);
+      csvFile.read(csvBuf, csvSize);
+      csvFile.close();
+
+      SMTP_Attachment csvAtt;
+      csvAtt.descr.filename = "templog.csv";
+      csvAtt.descr.mime = "text/csv";
+      csvAtt.blob.data = csvBuf;
+      csvAtt.blob.size = csvSize;
+      csvAtt.descr.transfer_encoding = Content_Transfer_Encoding::enc_base64;
+      message.addAttachment(csvAtt);
+      free(csvBuf);
     }
   }
 
