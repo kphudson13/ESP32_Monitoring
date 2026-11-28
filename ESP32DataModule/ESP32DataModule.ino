@@ -76,10 +76,9 @@ void setup() {
   Serial.println("Starting WiFi...");
   // ESP-NOW setup
   WiFi.mode(WIFI_STA);
+  esp_wifi_set_channel(4, WIFI_SECOND_CHAN_NONE);  // Match cam's WiFi channel
   Serial.print("WiFi Channel: ");
   Serial.println(WiFi.channel());
-
-  esp_wifi_set_channel(11, WIFI_SECOND_CHAN_NONE);  // Match cam's WiFi channel
 
   if (esp_now_init() != ESP_OK) {
     Serial.println("ESP-NOW init failed");
@@ -112,7 +111,7 @@ void setup() {
 
   esp_now_peer_info_t peerInfo = {};
   memcpy(peerInfo.peer_addr, partnerMac, 6);
-  peerInfo.channel = 11;
+  peerInfo.channel = 0; // Use the senders current radio channel
   peerInfo.encrypt = false;
 
   if (esp_now_add_peer(&peerInfo) != ESP_OK) {
